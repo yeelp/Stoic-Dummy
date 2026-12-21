@@ -8,6 +8,7 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextFormatting;
 import yeelp.distinctdamagedescriptions.api.DDDDamageType;
+import yeelp.distinctdamagedescriptions.api.impl.DDDBuiltInDamageType;
 import yeelp.distinctdamagedescriptions.registries.DDDRegistries;
 import yeelp.stoicdummy.ModConsts.DDDConsts;
 import yeelp.stoicdummy.ModConsts.DummyNBT;
@@ -25,7 +26,9 @@ public final class DDDDamageInstance extends AbstractDamageInstance {
     private static final Translator TRANSLATOR = AbstractDamageInstance.TRANSLATOR.deriveSubTranslator(DDDConsts.DDD_ID_SHORT);
     private static final ITextComponent INITIAL_DIST = TRANSLATOR.getComponent(DDDConsts.DDDTranslationKeys.INITIAL_DIST);
     private static final ITextComponent FINAL_DIST = TRANSLATOR.getComponent(DDDConsts.DDDTranslationKeys.FINAL_DIST);
+    private static final ITextComponent UNCLASSIFIED = TRANSLATOR.getComponent(DDDConsts.DDDTranslationKeys.UNCLASSIFIED);
     private final Map<DDDDamageType, Float> damageBefore, damageAfter;
+    private boolean errored = false;
 
     private DDDDamageInstance(DamageSource src, float amountBefore, float amountAfter, Map<DDDDamageType, Float> initialDist, Map<DDDDamageType, Float> finalDist) {
         super(src, amountBefore, amountAfter);
@@ -39,6 +42,7 @@ public final class DDDDamageInstance extends AbstractDamageInstance {
         this.damageAfter = Maps.newHashMap();
         this.populateMap(nbt.getTagList(DDDConsts.INITIAL_DIST, DummyNBT.TAG_COMPOUND_ID), this.damageBefore);
         this.populateMap(nbt.getTagList(DDDConsts.FINAL_DIST, DummyNBT.TAG_COMPOUND_ID), this.damageAfter);
+        this.errored = nbt.hasKey(DDDConsts.ERRORED) && nbt.getBoolean(DDDConsts.ERRORED);
     }
 
     private void populateMap(NBTTagList lst, Map<DDDDamageType, Float> map) {
@@ -53,6 +57,7 @@ public final class DDDDamageInstance extends AbstractDamageInstance {
         compound.setByte(DummyNBT.TYPE, DDDConsts.DDD_DAMAGE_INSTANCE_ID);
         compound.setTag(DDDConsts.INITIAL_DIST, this.writeMapToNBT(this.damageBefore));
         compound.setTag(DDDConsts.FINAL_DIST, this.writeMapToNBT(this.damageAfter));
+        compound.setBoolean(DDDConsts.ERRORED, this.errored);
     }
 
     private NBTTagList writeMapToNBT(Map<DDDDamageType, Float> map) {
@@ -66,9 +71,16 @@ public final class DDDDamageInstance extends AbstractDamageInstance {
         return lst;
     }
 
+    private void markErrored(boolean error) {
+        this.errored = error;
+    }
+
     @Override
     protected Collection<String> getSpecificInfoForIteration() {
         List<String> lst = Lists.newArrayList();
+        if(this.errored) {
+            lst.add(highlight(UNCLASSIFIED.getFormattedText()) + SPLIT);
+        }
         lst.add(highlight(INITIAL_DIST.getFormattedText()) + SPLIT);
         lst.addAll(this.getMapAsStrings(this.damageBefore));
         lst.add(highlight(FINAL_DIST.getFormattedText()) + SPLIT);
@@ -110,11 +122,22 @@ public final class DDDDamageInstance extends AbstractDamageInstance {
 
         @Override
         public AbstractDamageInstance build() {
+            boolean error = false;
+            if(this.initialMap == null) {
+                Map<DDDDamageType, Float> dummyBefore = Maps.newHashMap(), dummyAfter = Maps.newHashMap();
+                dummyBefore.put(DDDBuiltInDamageType.UNKNOWN, this.getInitialDamage());
+                dummyAfter.put(DDDBuiltInDamageType.UNKNOWN, this.getFinalDamage());
+                this.setInitialDistribution(dummyBefore);
+                this.setFinalDistribution(dummyAfter);
+                error = true;
+            }
             this.initialMap.entrySet().stream().filter((entry) -> entry.getValue() == 0 && this.finalMap.get(entry.getKey()) == 0).map(Entry::getKey).collect(Collectors.toList()).forEach((type) -> {
                 this.initialMap.remove(type);
                 this.finalMap.remove(type);
             });
-            return new DDDDamageInstance(this.getSource(), this.getInitialDamage(), this.getFinalDamage(), this.initialMap, this.finalMap);
+            DDDDamageInstance instance = new DDDDamageInstance(this.getSource(), this.getInitialDamage(), this.getFinalDamage(), this.initialMap, this.finalMap);
+            instance.markErrored(error);
+            return instance;
         }
     }
 }

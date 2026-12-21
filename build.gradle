@@ -52,7 +52,7 @@ repositories {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    compileOnly fg.deobf("curse.maven:distinct-damage-descriptions-403617:7413993")
+    compileOnly fg.deobf("curse.maven:distinct-damage-descriptions-403617:10490881")
     compileOnly "mezz.jei:jei_${jei_mc_version}:${jei_api_version}:api"
 }
 

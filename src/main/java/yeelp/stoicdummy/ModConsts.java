@@ -73,10 +73,12 @@ public interface ModConsts {
 		String FINAL_DIST = "finalDist";
 		String DAMAGE_TYPE = "type";
 		String AMOUNT = "amount";
+		String ERRORED = "error";
 
 		interface DDDTranslationKeys {
 			String INITIAL_DIST = "initialDist";
 			String FINAL_DIST = "finalDist";
+			String UNCLASSIFIED = "unclassified";
 		}
 	}
 }

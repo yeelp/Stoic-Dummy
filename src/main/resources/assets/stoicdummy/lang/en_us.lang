@@ -26,3 +26,4 @@ ui.stoicdummy.inventoryHelp=You can equip items to the dummy here.
 
 history.ddd.stoicdummy.initialDist=Initial Damage Breakdown
 history.ddd.stoicdummy.finalDist=Final Damage Breakdown
+history.ddd.stoicdummy.unclassified=DDD did not classify damage!
